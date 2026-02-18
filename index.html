@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Hangman Game</title>
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        text-align: center;
+        background: #f4f4f4;
+        padding: 40px;
+    }
+
+    h1 {
+        color: #333;
+    }
+
+    #stage {
+        font-family: monospace;
+        white-space: pre;
+        font-size: 16px;
+        margin: 20px 0;
+    }
+
+    #word {
+        font-size: 32px;
+        letter-spacing: 10px;
+        margin: 20px;
+    }
+
+    input {
+        padding: 10px;
+        font-size: 18px;
+        width: 50px;
+        text-align: center;
+    }
+
+    button {
+        padding: 10px 20px;
+        font-size: 16px;
+        margin: 5px;
+        cursor: pointer;
+    }
+
+    #status {
+        margin-top: 20px;
+        font-weight: bold;
+    }
+</style>
+</head>
+<body>
+
+<h1>🎮 Hangman Game</h1>
+
+<div id="stage"></div>
+<div id="word"></div>
+
+<input type="text" id="letterInput" maxlength="1">
+<button onclick="sendGuess()">Guess</button>
+<button onclick="resetGame()">Reset</button>
+
+<div id="status"></div>
+
+<script>
+const API_URL = "http://127.0.0.1:8000";
+
+async function loadGame() {
+    const res = await fetch(`${API_URL}/game`);
+    const data = await res.json();
+    updateUI(data);
+}
+
+async function sendGuess() {
+    const letter = document.getElementById("letterInput").value;
+    document.getElementById("letterInput").value = "";
+
+    try {
+        const res = await fetch(`${API_URL}/guess?input_letter=${letter}`, {
+            method: "POST"
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) {
+            alert(data.detail);
+            return;
+        }
+
+        updateUI(data);
+
+    } catch (err) {
+        alert("Error connecting to server");
+    }
+}
+
+async function resetGame() {
+    await fetch(`${API_URL}/reset`, {
+        method: "POST"
+    });
+
+    loadGame();
+}
+
+function updateUI(data) {
+    document.getElementById("stage").innerText = data.stage;
+    document.getElementById("word").innerText = data.word;
+    document.getElementById("status").innerText = 
+        data.status === "playing" ? "" :
+        data.status === "won" ? "🎉 You Won!" :
+        "💀 You Lost!";
+}
+
+loadGame();
+</script>
+
+</body>
+</html>
